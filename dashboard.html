@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tiffany Diamond Hotels | Kitchen & Cashier Dashboard</title>
+  <title>Tiffany Diamond Hotels | Admin & POS Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/appwrite@14.0.1"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     body { background-color: #F8FAFC; font-family: 'Segoe UI', system-ui, sans-serif; }
     @keyframes pulseBorder {
@@ -13,12 +14,18 @@
       50% { border-color: #FFC107; }
     }
     .new-order-highlight { animation: pulseBorder 2s infinite; border-width: 2px; }
+    @media print {
+      body * { visibility: hidden; }
+      #qrPrintArea, #qrPrintArea * { visibility: visible; }
+      #qrPrintArea { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body class="text-gray-800">
 
   <!-- Top Navigation Bar -->
-  <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm no-print">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-3 h-3 rounded-full bg-[#4CAF50] animate-ping"></div>
@@ -28,8 +35,17 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- Branch Filter -->
+      <!-- Main Admin View Switcher -->
+      <div class="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
+        <button type="button" onclick="switchAdminView('orders')" id="navOrdersBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF5722] text-white shadow-xs transition">
+          📋 Live Orders
+        </button>
+        <button type="button" onclick="switchAdminView('qr')" id="navQrBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-white transition">
+          📱 QR Generator
+        </button>
+      </div>
+
+      <div id="ordersTopControls" class="flex flex-wrap items-center gap-2">
         <select id="branchFilter" onchange="applyFiltersAndRender()" class="text-xs font-bold bg-orange-50 text-[#FF5722] border border-orange-200 rounded-lg px-3 py-2 focus:outline-none">
           <option value="ALL">All Branches</option>
           <option value="Indira Gandhi Branch">Indira Gandhi (DSM)</option>
@@ -37,18 +53,15 @@
           <option value="Mtwara Branch">Mtwara Branch</option>
         </select>
 
-        <!-- Date Filter for Reports -->
         <input type="date" id="dateFilter" onchange="applyFiltersAndRender()" class="text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 bg-white" />
         <button type="button" onclick="clearDateFilter()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">
           All Dates
         </button>
 
-        <!-- Sound Toggle -->
         <button type="button" onclick="toggleSound()" id="soundBtn" class="text-xs font-semibold px-3 py-2 rounded-lg bg-green-50 text-[#4CAF50] border border-green-200">
           🔔 Sound: ON
         </button>
 
-        <!-- Export CSV -->
         <button type="button" onclick="exportToCSV()" class="text-xs font-bold px-3.5 py-2 rounded-lg bg-[#4CAF50] hover:bg-green-600 text-white shadow-sm transition">
           📥 Export Sales CSV
         </button>
@@ -56,8 +69,8 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-
+  <!-- ==================== VIEW 1: LIVE ORDERS ==================== -->
+  <main id="ordersView" class="max-w-7xl mx-auto px-4 py-6 space-y-6">
     <!-- Sales Summary Cards -->
     <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
       <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
@@ -91,13 +104,72 @@
     <section id="ordersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <div class="col-span-full text-center py-12 text-gray-400 text-sm">Loading orders from Appwrite...</div>
     </section>
-
   </main>
+
+  <!-- ==================== VIEW 2: QR CODE GENERATOR ==================== -->
+  <section id="qrView" class="max-w-7xl mx-auto px-4 py-6 space-y-6 hidden">
+    <div class="bg-white p-5 rounded-2xl border border-orange-100 shadow-sm space-y-4 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-gray-900">QR Code Generator (Tables & Rooms)</h2>
+          <p class="text-xs text-gray-500">Tengeneza QR codes za meza au vyumba kwa tawi la Indira Gandhi, Makunganya, au Mtwara</p>
+        </div>
+        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-[#4CAF50] hover:bg-green-600 text-white text-xs font-bold shadow-sm transition">
+          🖨️ Print / Save PDF
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Menu Base URL</label>
+          <input type="text" id="qrBaseUrl" value="https://tiffany-qr-menu.appwrite.network/" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-gray-50" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Branch (Tawi)</label>
+          <select id="qrBranch" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold bg-orange-50 text-[#FF5722]">
+            <option value="indira">Indira Gandhi (DSM)</option>
+            <option value="makunganya">Makunganya (DSM)</option>
+            <option value="mtwara">Mtwara Branch</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Area Type</label>
+          <select id="qrAreaType" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs bg-gray-50">
+            <option value="table">Restaurant Table</option>
+            <option value="room">Hotel Room</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">From #</label>
+            <input type="number" id="qrStartNum" value="1" min="1" class="w-full border border-gray-300 rounded-xl px-2.5 py-2 text-xs bg-gray-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">To #</label>
+            <input type="number" id="qrEndNum" value="10" min="1" class="w-full border border-gray-300 rounded-xl px-2.5 py-2 text-xs bg-gray-50" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <p class="text-[11px] text-gray-500">Mfano: Ukiweka From <b>1</b> To <b>15</b>, itatengeneza QR codes 15 zenye link ya tawi na namba husika.</p>
+        <button type="button" onclick="generateQRCodes()" class="px-5 py-2.5 rounded-xl bg-[#FF5722] hover:bg-orange-600 text-white text-xs font-bold shadow-sm transition">
+          ⚡ Generate QR Codes
+        </button>
+      </div>
+    </div>
+
+    <!-- Printable QR Cards Grid -->
+    <div id="qrPrintArea" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+  </section>
 
   <script>
     // ================= 1. APPWRITE CONFIGURATION =================
     const APPWRITE_ENDPOINT = 'https://cloud.appwrite.io/v1';
-    const APPWRITE_PROJECT_ID = 'tiffany-qr-menu';
+    const APPWRITE_PROJECT_ID = 'WEKA_PROJECT_ID_YAKO_HALISI';
     const DATABASE_ID = '6b1a6529002e176b455d';
     const ORDERS_COLLECTION_ID = 'orders';
 
@@ -113,11 +185,92 @@
     let soundEnabled = true;
     let knownOrderIds = new Set();
 
+    const BRANCH_LABELS = {
+      indira: 'INDIRA GANDHI BRANCH',
+      makunganya: 'MAKUNGANYA BRANCH',
+      mtwara: 'MTWARA BRANCH'
+    };
+
     window.onload = async () => {
       await loadOrders();
       subscribeRealtime();
       setInterval(loadOrders, 15000);
+      generateQRCodes();
     };
+
+    function switchAdminView(view) {
+      const isOrders = view === 'orders';
+      document.getElementById('ordersView').classList.toggle('hidden', !isOrders);
+      document.getElementById('ordersTopControls').classList.toggle('hidden', !isOrders);
+      document.getElementById('qrView').classList.toggle('hidden', isOrders);
+
+      document.getElementById('navOrdersBtn').className = isOrders
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF5722] text-white shadow-xs transition'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-white transition';
+      document.getElementById('navQrBtn').className = !isOrders
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF5722] text-white shadow-xs transition'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-white transition';
+    }
+
+    function generateQRCodes() {
+      let baseUrl = document.getElementById('qrBaseUrl').value.trim();
+      if (!baseUrl) baseUrl = 'https://tiffany-qr-menu.appwrite.network/';
+      if (!baseUrl.endsWith('/')) baseUrl += '/';
+
+      const branch = document.getElementById('qrBranch').value;
+      const areaType = document.getElementById('qrAreaType').value;
+      const startNum = Math.max(1, parseInt(document.getElementById('qrStartNum').value, 10) || 1);
+      const endNum = Math.max(startNum, parseInt(document.getElementById('qrEndNum').value, 10) || startNum);
+
+      if (endNum - startNum > 100) {
+        alert('Tafadhali tengeneza QR codes zisizozidi 100 kwa mkupuo mmoja.');
+        return;
+      }
+
+      const container = document.getElementById('qrPrintArea');
+      container.innerHTML = '';
+
+      for (let num = startNum; num <= endNum; num++) {
+        const fullUrl = `${baseUrl}?branch=${encodeURIComponent(branch)}&${areaType}=${num}`;
+        const labelTitle = areaType === 'table' ? `TABLE ${num}` : `ROOM ${num}`;
+        const cardId = `qr-box-${num}`;
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border-2 border-orange-200 rounded-2xl p-4 flex flex-col items-center text-center shadow-xs break-inside-avoid';
+        card.innerHTML = `
+          <span class="text-[10px] font-extrabold tracking-wider text-[#FF5722] uppercase">TIFFANY DIAMOND HOTELS</span>
+          <span class="text-[10px] font-bold text-gray-500 mt-0.5">${BRANCH_LABELS[branch]}</span>
+          <div id="${cardId}" class="my-3 p-2 bg-white border border-gray-100 rounded-xl"></div>
+          <span class="px-3 py-1 rounded-full bg-[#FFC107] text-gray-900 font-extrabold text-xs">${labelTitle}</span>
+          <p class="text-[10px] text-gray-500 mt-1.5 font-medium">Scan to View Menu & Order</p>
+          <button type="button" onclick="downloadSingleQR('${cardId}', '${branch}-${areaType}-${num}.png')" class="mt-2.5 text-[11px] font-bold text-[#4CAF50] hover:underline no-print">
+            ⬇ Download PNG
+          </button>
+        `;
+        container.appendChild(card);
+
+        new QRCode(document.getElementById(cardId), {
+          text: fullUrl,
+          width: 140,
+          height: 140,
+          colorDark: '#111827',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function downloadSingleQR(containerId, filename) {
+      const box = document.getElementById(containerId);
+      const canvas = box.querySelector('canvas');
+      const img = box.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!dataUrl) return;
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      a.click();
+    }
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
