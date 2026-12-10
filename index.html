@@ -39,10 +39,10 @@
 
     <!-- Main Switch: Food vs Drinks -->
     <div class="max-w-3xl mx-auto px-4 pb-2 flex gap-2">
-      <button onclick="switchMainTab('Food')" id="tabFood" class="flex-1 py-2 rounded-lg font-bold text-sm bg-[#FF5722] text-white shadow-sm transition">
+      <button type="button" onclick="switchMainTab('Food')" id="tabFood" class="flex-1 py-2 rounded-lg font-bold text-sm bg-[#FF5722] text-white shadow-sm transition">
         🍽️ Food Menu
       </button>
-      <button onclick="switchMainTab('Drinks')" id="tabDrinks" class="flex-1 py-2 rounded-lg font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition">
+      <button type="button" onclick="switchMainTab('Drinks')" id="tabDrinks" class="flex-1 py-2 rounded-lg font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition">
         🍹 Drinks & Bar
       </button>
     </div>
@@ -58,7 +58,7 @@
   <main class="max-w-3xl mx-auto px-4 pt-4">
     <div class="flex items-center justify-between mb-3 px-1">
       <p id="menuSummary" class="text-xs font-semibold text-gray-500"></p>
-      <button onclick="resetFilters()" id="resetBtn" class="text-xs font-bold text-[#FF5722] hover:underline hidden">Show All</button>
+      <button type="button" onclick="resetFilters()" id="resetBtn" class="text-xs font-bold text-[#FF5722] hover:underline hidden">Show All</button>
     </div>
     <div id="menuContainer" class="space-y-4"></div>
   </main>
@@ -66,7 +66,7 @@
   <!-- Floating Cart Button -->
   <div id="cartBar" class="fixed bottom-4 left-0 right-0 px-4 z-40 hidden">
     <div class="max-w-3xl mx-auto">
-      <button onclick="openCartModal()" class="w-full bg-[#4CAF50] hover:bg-green-600 text-white font-bold py-3.5 px-5 rounded-2xl shadow-lg flex items-center justify-between transition">
+      <button type="button" onclick="openCartModal()" class="w-full bg-[#4CAF50] hover:bg-green-600 text-white font-bold py-3.5 px-5 rounded-2xl shadow-lg flex items-center justify-between transition">
         <span class="flex items-center gap-2">
           <span id="cartCount" class="bg-white text-[#4CAF50] text-xs font-extrabold px-2.5 py-1 rounded-full">0</span>
           <span>View Order</span>
@@ -81,7 +81,7 @@
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <h2 class="text-lg font-bold text-gray-900">Your Order</h2>
-        <button onclick="closeCartModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+        <button type="button" onclick="closeCartModal()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
       </div>
 
       <div id="cartItemsList" class="space-y-3 mb-4 max-h-60 overflow-y-auto"></div>
@@ -118,7 +118,7 @@
           <textarea id="orderNotes" rows="2" placeholder="e.g. Serve with Ugali, non-spicy, extra ice..." class="w-full border rounded-xl px-3 py-2 text-sm bg-gray-50"></textarea>
         </div>
 
-        <button onclick="submitOrder()" id="submitBtn" class="w-full bg-[#FF5722] hover:bg-orange-600 text-white font-bold py-3.5 rounded-xl shadow-md transition">
+        <button type="button" onclick="submitOrder()" id="submitBtn" class="w-full bg-[#FF5722] hover:bg-orange-600 text-white font-bold py-3.5 rounded-xl shadow-md transition">
           Confirm & Send Order via WhatsApp
         </button>
       </div>
@@ -128,8 +128,8 @@
   <script>
     // ================= 1. APPWRITE CONFIGURATION =================
     const APPWRITE_ENDPOINT = 'https://cloud.appwrite.io/v1';
-    const APPWRITE_PROJECT_ID = 'tiffany-qr-menu';
-    const DATABASE_ID = 'menu_db';
+    const APPWRITE_PROJECT_ID = 'WEKA_PROJECT_ID_YAKO_HALISI';
+    const DATABASE_ID = '6b1a6529002e176b455d';
     const ORDERS_COLLECTION_ID = 'orders';
 
     const client = new Appwrite.Client()
@@ -144,20 +144,15 @@
       mtwara: { name: 'Mtwara Branch', whatsapp: '255677016805' }
     };
 
-    // ================= 3. COMPLETE MENU DATA (FROM PDFs) =================
+    // ================= 3. COMPLETE MENU DATA =================
     const MENU_DATA = [
-      // --- FOOD: APPETIZERS ---
       { id: 'f1', type: 'Food', cat: 'Appetizers', name: 'Chicken Lolly Pops (5pcs)', price: 12000, desc: 'Bread crumbed lolly pops with tsatziki and salad' },
       { id: 'f2', type: 'Food', cat: 'Appetizers', name: 'Samosas Pick and Mix (3pcs)', price: 8000, desc: 'Spicy meat or vegetable, served with sweet & sour sauce' },
       { id: 'f3', type: 'Food', cat: 'Appetizers', name: 'Calamari Rings', price: 25000, desc: 'Deep fried calamari rings served with wasabi mayonnaise' },
-
-      // --- FOOD: SOUPS ---
       { id: 'f4', type: 'Food', cat: 'Soups', name: 'Chicken Noodle Soup', price: 10000, desc: 'Tender chicken strips complimented with veggies' },
       { id: 'f5', type: 'Food', cat: 'Soups', name: 'Cream of Vegetable Soup', price: 8000, desc: 'Delicious creamy vegetable soup' },
       { id: 'f6', type: 'Food', cat: 'Soups', name: 'Cream of Tomato Soup', price: 8000, desc: 'Served with croutons' },
       { id: 'f7', type: 'Food', cat: 'Soups', name: 'Spicy Swahili Fish Soup', price: 10000, desc: 'Diced fish, coconut milk, lime juice, coriander & turmeric' },
-
-      // --- FOOD: SALADS ---
       { id: 'f8', type: 'Food', cat: 'Salads', name: 'Marinated Tuna Salad', price: 12000, desc: 'Steamed tuna chunks, herbs, garlic, green beans, olives, egg & tomato' },
       { id: 'f9', type: 'Food', cat: 'Salads', name: 'Red Kidney Beans Salad', price: 10000, desc: 'Yellow sweet corn, avocado, red onion, lettuce & parsley' },
       { id: 'f10', type: 'Food', cat: 'Salads', name: 'Greek Salad', price: 10000, desc: 'Sweet pepper, tomatoes, cucumber, red onion, olives, feta cheese & oregano' },
@@ -165,8 +160,6 @@
       { id: 'f12', type: 'Food', cat: 'Salads', name: 'Tiffany Salad', price: 15000, desc: 'Locally grown fresh fruits & vegetables with spicy tomato vinaigrette' },
       { id: 'f13', type: 'Food', cat: 'Salads', name: 'Caesar Salad', price: 20000, desc: 'Chicken flakes, anchovy fillet, parmesan, croutons & creamy Caesar dressing' },
       { id: 'f14', type: 'Food', cat: 'Salads', name: 'Chicken Citrus Salad', price: 20000, desc: 'Tossed mixed salad, spicy chicken, citrus segments & balsamic orange vinaigrette' },
-
-      // --- FOOD: PASTA & BURGERS ---
       { id: 'f15', type: 'Food', cat: 'Pasta & Burgers', name: 'Spaghetti Bolognese', price: 15000, desc: 'Spaghetti served with delicious meaty sauce' },
       { id: 'f16', type: 'Food', cat: 'Pasta & Burgers', name: 'Spaghetti Pomodoro', price: 10000, desc: 'Italian pasta with herbed tomato sauce' },
       { id: 'f17', type: 'Food', cat: 'Pasta & Burgers', name: 'Spaghetti Aglio Olio', price: 10000, desc: 'Garlic, onion and crushed black peppercorns' },
@@ -176,8 +169,6 @@
       { id: 'f21', type: 'Food', cat: 'Pasta & Burgers', name: 'Chicken Burger', price: 18000, desc: 'Chicken breast with tomato, sautéed onions, cheese, gherkins & lettuce' },
       { id: 'f22', type: 'Food', cat: 'Pasta & Burgers', name: 'Vegetable Masala Burger', price: 10000, desc: 'Vegetable burger with roasted onions, sliced tomatoes & crispy lettuce' },
       { id: 'f23', type: 'Food', cat: 'Pasta & Burgers', name: 'Steak or Chicken Fajita Wrap', price: 20000, desc: 'Grilled steak or chicken chunks with shredded lettuce, tomato & guacamole' },
-
-      // --- FOOD: MAIN COURSE ---
       { id: 'f24', type: 'Food', cat: 'Main Course', name: 'T-Bone Steak (300gm)', price: 45000, desc: 'Grilled to perfection, served with garlic herb butter' },
       { id: 'f25', type: 'Food', cat: 'Main Course', name: 'Beef Pepper Steak (250gm)', price: 30000, desc: 'Grilled and served with black peppercorn sauce' },
       { id: 'f26', type: 'Food', cat: 'Main Course', name: 'Sirloin Steak (250gm)', price: 45000, desc: 'Classic cut choice steak, done to your likeness' },
@@ -186,8 +177,6 @@
       { id: 'f29', type: 'Food', cat: 'Main Course', name: 'Grilled Boneless Chicken (300gm)', price: 25000, desc: 'Grilled marinated chicken breast served with own jus' },
       { id: 'f30', type: 'Food', cat: 'Main Course', name: 'Roast Rosemary Chicken (500gm)', price: 28000, desc: 'Marinated chicken served with BBQ sauce' },
       { id: 'f31', type: 'Food', cat: 'Main Course', name: 'Tiffany Choma Platter', price: 80000, desc: 'Grilled beef sirloin, goat meat, chicken wings and sausages' },
-
-      // --- FOOD: TIFFANY CLASSICS ---
       { id: 'f32', type: 'Food', cat: 'Tiffany Classics', name: 'Jumbo Prawns', price: 45000, desc: 'Grilled with lemon, garlic & parsley butter sauce' },
       { id: 'f33', type: 'Food', cat: 'Tiffany Classics', name: 'Grilled Octopus', price: 30000, desc: 'Exotic, distinctly flavoured octopus from our grill' },
       { id: 'f34', type: 'Food', cat: 'Tiffany Classics', name: "Tiffany Surf N' Turf", price: 45000, desc: 'Char-grilled beef fillet & ocean prawns with white wine & bisque sauce' },
@@ -196,15 +185,11 @@
       { id: 'f37', type: 'Food', cat: 'Tiffany Classics', name: 'Seafood Platter', price: 120000, desc: 'Assortment of fresh-caught Tanzania seafood with garlic butter' },
       { id: 'f38', type: 'Food', cat: 'Tiffany Classics', name: 'Prawns Periperi', price: 30000, desc: 'King prawns fried in garlic and spicy Periperi sauce' },
       { id: 'f39', type: 'Food', cat: 'Tiffany Classics', name: 'Lobster Thermidor', price: 55000, desc: 'Lobster chunks sautéed with mushrooms, topped with hollandaise' },
-
-      // --- FOOD: COASTAL CLASSICS ---
       { id: 'f40', type: 'Food', cat: 'Coastal Classics', name: 'Whole Tilapia', price: 35000, desc: 'Lake fish with tomato base relish (Choice of Ugali, Rice, Fries, Chapati or Mash)' },
       { id: 'f41', type: 'Food', cat: 'Coastal Classics', name: 'Changu wa Nazi', price: 35000, desc: 'Locally caught Changu fish in Swahili coconut sauce' },
       { id: 'f42', type: 'Food', cat: 'Coastal Classics', name: 'Local Chicken Makange', price: 38000, desc: 'Boiled with vegetables to your likeness, spicy or non-spicy' },
       { id: 'f43', type: 'Food', cat: 'Coastal Classics', name: 'Broiler Chicken Makange', price: 28000, desc: 'Boiled with vegetables, spicy or non-spicy' },
       { id: 'f44', type: 'Food', cat: 'Coastal Classics', name: 'Steamed Tilapia', price: 35000, desc: 'Tilapia fish boiled with julienne vegetables, spicy or non-spicy' },
-
-      // --- FOOD: INDIAN ---
       { id: 'f45', type: 'Food', cat: 'Indian Specialties', name: 'Prawns Masala', price: 30000, desc: 'Lightly fried queen prawns in traditional Indian spices' },
       { id: 'f46', type: 'Food', cat: 'Indian Specialties', name: 'Vegetable Coconut Curry', price: 15000, desc: 'Pumpkin, sweet potato, green beans & carrots in curry sauce' },
       { id: 'f47', type: 'Food', cat: 'Indian Specialties', name: 'Paneer Matter', price: 15000, desc: 'Peas and paneer cheese cooked in Indian spices' },
@@ -212,8 +197,6 @@
       { id: 'f49', type: 'Food', cat: 'Indian Specialties', name: 'Chicken Korma', price: 28000, desc: 'Boneless chicken pieces in aromatic Indian spices' },
       { id: 'f50', type: 'Food', cat: 'Indian Specialties', name: 'Butter Chicken', price: 25000, desc: 'Boneless chicken in butter tomato sauce with Mumbai spices' },
       { id: 'f51', type: 'Food', cat: 'Indian Specialties', name: 'Mutton Rogan Josh', price: 30000, desc: 'Mutton cubes slowly cooked in Masala gravy' },
-
-      // --- FOOD: PIZZA & SANDWICHES ---
       { id: 'f52', type: 'Food', cat: 'Pizza & Sandwiches', name: 'Margherita Pizza', price: 15000, desc: 'Fresh basil, mozzarella cheese, oregano & tomatoes' },
       { id: 'f53', type: 'Food', cat: 'Pizza & Sandwiches', name: 'Vegetable Pizza', price: 15000, desc: 'Tomato, eggplant, sweet pepper, mushroom & mozzarella' },
       { id: 'f54', type: 'Food', cat: 'Pizza & Sandwiches', name: "Chicken N' Mushroom Pizza", price: 18000, desc: 'Chicken, sweet pepper, mushroom, garlic & mozzarella' },
@@ -223,8 +206,6 @@
       { id: 'f58', type: 'Food', cat: 'Pizza & Sandwiches', name: 'Chicken Sandwich', price: 15000, desc: 'Chicken with tomato, cheese, onion & cucumber' },
       { id: 'f59', type: 'Food', cat: 'Pizza & Sandwiches', name: 'Club Sandwich', price: 20000, desc: 'Chicken, beef, egg, tomato, lettuce, cheese & cocktail sauce' },
       { id: 'f60', type: 'Food', cat: 'Pizza & Sandwiches', name: 'Triple Decker Sandwich', price: 20000, desc: 'Three-layer beef, chicken, egg, tomato, cheese & cocktail sauce' },
-
-      // --- FOOD: DESSERTS ---
       { id: 'f61', type: 'Food', cat: 'Desserts', name: 'Custard Tart', price: 7000, desc: 'Filled with thick wobbly custard filling' },
       { id: 'f62', type: 'Food', cat: 'Desserts', name: 'Tropical Fruit Plate', price: 6000, desc: 'Choice of fresh cut tropical fruits' },
       { id: 'f63', type: 'Food', cat: 'Desserts', name: 'Fresh Cut Fruit Salad', price: 8000, desc: 'Tropical fruit salad served with ice cream' },
@@ -233,8 +214,6 @@
       { id: 'f66', type: 'Food', cat: 'Desserts', name: 'Chocolate Sponge Cake', price: 7000, desc: 'Soft and light chocolate cake' },
       { id: 'f67', type: 'Food', cat: 'Desserts', name: 'Pineapple Strudel', price: 15000, desc: 'Served with chocolate sauce and strawberry' },
       { id: 'f68', type: 'Food', cat: 'Desserts', name: 'White Forest Cake', price: 7000, desc: 'Sweet layered white forest cake' },
-
-      // --- DRINKS: SOFT DRINKS & JUICES ---
       { id: 'd1', type: 'Drinks', cat: 'Soft Drinks & Juices', name: 'Sodas (Assorted)', price: 3000, desc: 'Chilled carbonated soft drinks' },
       { id: 'd2', type: 'Drinks', cat: 'Soft Drinks & Juices', name: 'Mineral Water (Small)', price: 3000, desc: 'Bottled drinking water' },
       { id: 'd3', type: 'Drinks', cat: 'Soft Drinks & Juices', name: 'Mineral Water (Large)', price: 4000, desc: 'Large bottled drinking water' },
@@ -243,8 +222,6 @@
       { id: 'd6', type: 'Drinks', cat: 'Soft Drinks & Juices', name: 'Azam Juice', price: 10000, desc: 'Chilled fruit juice' },
       { id: 'd7', type: 'Drinks', cat: 'Soft Drinks & Juices', name: 'Grand Malta', price: 4000, desc: 'Non-alcoholic malt drink' },
       { id: 'd8', type: 'Drinks', cat: 'Soft Drinks & Juices', name: 'Red Bull / Bavaria', price: 7000, desc: 'Energy drink' },
-
-      // --- DRINKS: HOT BEVERAGES ---
       { id: 'd9', type: 'Drinks', cat: 'Hot Beverages', name: 'Espresso Single', price: 3000, desc: 'Rich single shot espresso' },
       { id: 'd10', type: 'Drinks', cat: 'Hot Beverages', name: 'Espresso Double', price: 5000, desc: 'Double shot espresso' },
       { id: 'd11', type: 'Drinks', cat: 'Hot Beverages', name: 'Cappuccino', price: 7000, desc: 'Espresso with steamed milk foam' },
@@ -256,8 +233,6 @@
       { id: 'd17', type: 'Drinks', cat: 'Hot Beverages', name: 'Black Tea', price: 3000, desc: 'Classic brewed Tanzanian black tea' },
       { id: 'd18', type: 'Drinks', cat: 'Hot Beverages', name: 'White Tea', price: 5000, desc: 'Tea brewed with milk' },
       { id: 'd19', type: 'Drinks', cat: 'Hot Beverages', name: 'Tea Masala / Herbal Tea', price: 6000, desc: 'Spiced masala tea or herbal infusion' },
-
-      // --- DRINKS: MILKSHAKES & SMOOTHIES ---
       { id: 'd20', type: 'Drinks', cat: 'Milkshakes & Smoothies', name: 'Milkshake (Vanilla / Chocolate / Strawberry / Mango)', price: 8000, desc: 'Thick creamy milkshake topped with whipped cream' },
       { id: 'd21', type: 'Drinks', cat: 'Milkshakes & Smoothies', name: 'Health Booster Smoothie', price: 8000, desc: 'Apple, orange, carrot and ginger' },
       { id: 'd22', type: 'Drinks', cat: 'Milkshakes & Smoothies', name: 'Detoxifier Smoothie', price: 8000, desc: 'Spinach, apple, cucumber, ginger and lemon' },
@@ -265,8 +240,6 @@
       { id: 'd24', type: 'Drinks', cat: 'Milkshakes & Smoothies', name: 'Rejuvenator Smoothie', price: 8000, desc: 'Carrot, beetroot, celery and lemon' },
       { id: 'd25', type: 'Drinks', cat: 'Milkshakes & Smoothies', name: 'Make Your Own Smoothie', price: 8000, desc: 'Choice of mango, banana, pineapple, orange, strawberry, melon, apple, beetroot or spinach' },
       { id: 'd26', type: 'Drinks', cat: 'Milkshakes & Smoothies', name: 'Toto (Kiddy) Smoothie', price: 4000, desc: 'Half-price kids portion of any smoothie' },
-
-      // --- DRINKS: COCKTAILS & BEERS ---
       { id: 'd27', type: 'Drinks', cat: 'Cocktails & Beers', name: 'Bacardi Mojito', price: 15000, desc: 'White Bacardi, soda, lime juice, mint leaves & brown sugar' },
       { id: 'd28', type: 'Drinks', cat: 'Cocktails & Beers', name: 'Piña Colada', price: 15000, desc: 'Malibu, pineapple juice, Bacardi White & cream' },
       { id: 'd29', type: 'Drinks', cat: 'Cocktails & Beers', name: 'Margarita (Classic / Frozen)', price: 15000, desc: 'Tequila, Triple Sec, lime juice & ice' },
@@ -278,8 +251,6 @@
       { id: 'd35', type: 'Drinks', cat: 'Cocktails & Beers', name: 'Local Beers', price: 5000, desc: 'Kilimanjaro, Safari, Serengeti, Castle Lite, etc.' },
       { id: 'd36', type: 'Drinks', cat: 'Cocktails & Beers', name: 'Imported Beers', price: 7000, desc: 'Heineken, Corona, Windhoek, Savanna, etc.' },
       { id: 'd37', type: 'Drinks', cat: 'Cocktails & Beers', name: 'Brutal Fruit', price: 10000, desc: 'Chilled bottle' },
-
-      // --- DRINKS: WINES & CHAMPAGNE ---
       { id: 'd38', type: 'Drinks', cat: 'Wines & Champagne', name: 'Bonne Esperance / Serengeti Wine (Glass)', price: 10000, desc: 'Red or White (Dry / Sweet) - Per Glass' },
       { id: 'd39', type: 'Drinks', cat: 'Wines & Champagne', name: 'Bonne Esperance / Serengeti Wine (Bottle)', price: 35000, desc: 'Red or White (Dry / Sweet) - Full Bottle' },
       { id: 'd40', type: 'Drinks', cat: 'Wines & Champagne', name: 'Dodoma Red / White / Rosé (Bottle)', price: 30000, desc: 'Tanzanian wine bottle' },
@@ -288,8 +259,6 @@
       { id: 'd43', type: 'Drinks', cat: 'Wines & Champagne', name: 'KWV / Nederburg Red (Bottle)', price: 70000, desc: 'Premium South African Red Wine' },
       { id: 'd44', type: 'Drinks', cat: 'Wines & Champagne', name: 'Pure Heaven / Royalty / Chamdoor (Non-Alc/Sparkling)', price: 25000, desc: 'Sparkling celebration bottle' },
       { id: 'd45', type: 'Drinks', cat: 'Wines & Champagne', name: 'Moët & Chandon Champagne', price: 300000, desc: 'French luxury champagne bottle' },
-
-      // --- DRINKS: SPIRITS (SHOTS & BOTTLES) ---
       { id: 'd46', type: 'Drinks', cat: 'Spirits & Liquors', name: 'Jameson Irish Whiskey (Shot)', price: 5000, desc: 'Single shot' },
       { id: 'd47', type: 'Drinks', cat: 'Spirits & Liquors', name: 'Jameson Irish Whiskey (Bottle)', price: 110000, desc: '750ml bottle (20cl available at 50,000/=)' },
       { id: 'd48', type: 'Drinks', cat: 'Spirits & Liquors', name: 'Jack Daniels (Shot / Bottle)', price: 6000, desc: 'Single shot 6,000/= | 750ml Bottle 150,000/=' },
@@ -490,7 +459,7 @@
       }
 
       try {
-        if (APPWRITE_PROJECT_ID !== 'YOUR_PROJECT_ID') {
+        if (APPWRITE_PROJECT_ID && APPWRITE_PROJECT_ID !== 'WEKA_PROJECT_ID_YAKO_HALISI') {
           await databases.createDocument(DATABASE_ID, ORDERS_COLLECTION_ID, Appwrite.ID.unique(), {
             order_number: orderNum,
             branch: branchInfo.name,
@@ -498,13 +467,14 @@
             location_number: locNum,
             customer_name: custName,
             items_json: itemsSummary.join(' | '),
-            total_amount: total,
+            total_amount: Number(total),
             notes: notes,
             status: 'Pending'
           });
         }
       } catch (err) {
         console.error('Appwrite Error:', err);
+        alert('Imeshindwa kuhifadhi kwenye Appwrite: ' + (err.message || JSON.stringify(err)));
       }
 
       const waText = `*NEW ORDER - TIFFANY DIAMOND HOTELS*\n` +
@@ -520,13 +490,13 @@
         `*Notes:* ${notes}`;
 
       const waUrl = `https://wa.me/${branchInfo.whatsapp}?text=${encodeURIComponent(waText)}`;
-      
+
       cart = {};
       updateCartBar();
       closeCartModal();
       btn.disabled = false;
       btn.innerText = 'Confirm & Send Order via WhatsApp';
-      
+
       window.open(waUrl, '_blank');
     }
   </script>

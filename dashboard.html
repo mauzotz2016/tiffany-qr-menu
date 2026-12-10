@@ -30,7 +30,7 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <!-- Branch Filter -->
-        <select id="branchFilter" onchange="loadOrders()" class="text-xs font-bold bg-orange-50 text-[#FF5722] border border-orange-200 rounded-lg px-3 py-2 focus:outline-none">
+        <select id="branchFilter" onchange="applyFiltersAndRender()" class="text-xs font-bold bg-orange-50 text-[#FF5722] border border-orange-200 rounded-lg px-3 py-2 focus:outline-none">
           <option value="ALL">All Branches</option>
           <option value="Indira Gandhi Branch">Indira Gandhi (DSM)</option>
           <option value="Makunganya Branch">Makunganya (DSM)</option>
@@ -38,15 +38,18 @@
         </select>
 
         <!-- Date Filter for Reports -->
-        <input type="date" id="dateFilter" onchange="loadOrders()" class="text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 bg-white" />
+        <input type="date" id="dateFilter" onchange="applyFiltersAndRender()" class="text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 bg-white" />
+        <button type="button" onclick="clearDateFilter()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">
+          All Dates
+        </button>
 
         <!-- Sound Toggle -->
-        <button onclick="toggleSound()" id="soundBtn" class="text-xs font-semibold px-3 py-2 rounded-lg bg-green-50 text-[#4CAF50] border border-green-200">
+        <button type="button" onclick="toggleSound()" id="soundBtn" class="text-xs font-semibold px-3 py-2 rounded-lg bg-green-50 text-[#4CAF50] border border-green-200">
           🔔 Sound: ON
         </button>
 
         <!-- Export CSV -->
-        <button onclick="exportToCSV()" class="text-xs font-bold px-3.5 py-2 rounded-lg bg-[#4CAF50] hover:bg-green-600 text-white shadow-sm transition">
+        <button type="button" onclick="exportToCSV()" class="text-xs font-bold px-3.5 py-2 rounded-lg bg-[#4CAF50] hover:bg-green-600 text-white shadow-sm transition">
           📥 Export Sales CSV
         </button>
       </div>
@@ -77,11 +80,11 @@
 
     <!-- Status Filter Tabs -->
     <div class="flex gap-2 overflow-x-auto pb-1">
-      <button onclick="setStatusFilter('ALL')" id="btn-ALL" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-gray-900 text-white">All Orders</button>
-      <button onclick="setStatusFilter('Pending')" id="btn-Pending" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600">🔴 Pending</button>
-      <button onclick="setStatusFilter('Preparing')" id="btn-Preparing" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600">🟡 Preparing</button>
-      <button onclick="setStatusFilter('Delivered')" id="btn-Delivered" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600">🔵 Delivered</button>
-      <button onclick="setStatusFilter('Paid')" id="btn-Paid" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600">🟢 Paid</button>
+      <button type="button" onclick="setStatusFilter('ALL')" id="btn-ALL" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-gray-900 text-white">All Orders</button>
+      <button type="button" onclick="setStatusFilter('Pending')" id="btn-Pending" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600">🔴 Pending</button>
+      <button type="button" onclick="setStatusFilter('Preparing')" id="btn-Preparing" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600">🟡 Preparing</button>
+      <button type="button" onclick="setStatusFilter('Delivered')" id="btn-Delivered" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600">🔵 Delivered</button>
+      <button type="button" onclick="setStatusFilter('Paid')" id="btn-Paid" class="status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600">🟢 Paid</button>
     </div>
 
     <!-- Orders Grid -->
@@ -92,4 +95,224 @@
   </main>
 
   <script>
-    // =================
+    // ================= 1. APPWRITE CONFIGURATION =================
+    const APPWRITE_ENDPOINT = 'https://cloud.appwrite.io/v1';
+    const APPWRITE_PROJECT_ID = 'WEKA_PROJECT_ID_YAKO_HALISI';
+    const DATABASE_ID = '6b1a6529002e176b455d';
+    const ORDERS_COLLECTION_ID = 'orders';
+
+    const client = new Appwrite.Client()
+      .setEndpoint(APPWRITE_ENDPOINT)
+      .setProject(APPWRITE_PROJECT_ID);
+    const databases = new Appwrite.Databases(client);
+
+    // ================= 2. STATE =================
+    let allOrders = [];
+    let filteredOrders = [];
+    let statusFilter = 'ALL';
+    let soundEnabled = true;
+    let knownOrderIds = new Set();
+
+    window.onload = async () => {
+      await loadOrders();
+      subscribeRealtime();
+      setInterval(loadOrders, 15000);
+    };
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('soundBtn');
+      btn.innerText = soundEnabled ? '🔔 Sound: ON' : '🔕 Sound: OFF';
+      btn.className = soundEnabled
+        ? 'text-xs font-semibold px-3 py-2 rounded-lg bg-green-50 text-[#4CAF50] border border-green-200'
+        : 'text-xs font-semibold px-3 py-2 rounded-lg bg-gray-100 text-gray-500 border border-gray-200';
+    }
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch (e) {}
+    }
+
+    function clearDateFilter() {
+      document.getElementById('dateFilter').value = '';
+      applyFiltersAndRender();
+    }
+
+    function setStatusFilter(st) {
+      statusFilter = st;
+      document.querySelectorAll('.status-tab').forEach(b => {
+        b.className = 'status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-white border text-gray-600';
+      });
+      const active = document.getElementById('btn-' + st);
+      if (active) active.className = 'status-tab px-4 py-1.5 rounded-full text-xs font-bold bg-gray-900 text-white';
+      applyFiltersAndRender();
+    }
+
+    async function loadOrders() {
+      if (!APPWRITE_PROJECT_ID || APPWRITE_PROJECT_ID === 'WEKA_PROJECT_ID_YAKO_HALISI') {
+        document.getElementById('ordersGrid').innerHTML =
+          `<div class="col-span-full text-center py-12 text-red-500 text-sm font-semibold">Weka APPWRITE_PROJECT_ID halisi ndani ya dashboard.html kwanza.</div>`;
+        return;
+      }
+
+      try {
+        const res = await databases.listDocuments(
+          DATABASE_ID,
+          ORDERS_COLLECTION_ID,
+          [Appwrite.Query.orderDesc('$createdAt'), Appwrite.Query.limit(100)]
+        );
+        const docs = res.documents || [];
+        const hasNewPending = docs.some(d => d.status === 'Pending' && !knownOrderIds.has(d.$id));
+        docs.forEach(d => knownOrderIds.add(d.$id));
+        if (hasNewPending && allOrders.length > 0) playChime();
+
+        allOrders = docs;
+        applyFiltersAndRender();
+      } catch (err) {
+        console.error('Failed to load orders:', err);
+        document.getElementById('ordersGrid').innerHTML =
+          `<div class="col-span-full text-center py-12 text-red-500 text-sm">Imeshindwa kusoma oda: ${err.message || err}</div>`;
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!APPWRITE_PROJECT_ID || APPWRITE_PROJECT_ID === 'WEKA_PROJECT_ID_YAKO_HALISI') return;
+      try {
+        client.subscribe(
+          `databases.${DATABASE_ID}.collections.${ORDERS_COLLECTION_ID}.documents`,
+          () => loadOrders()
+        );
+      } catch (e) {}
+    }
+
+    function applyFiltersAndRender() {
+      const branchVal = document.getElementById('branchFilter').value;
+      const dateVal = document.getElementById('dateFilter').value;
+
+      const baseFiltered = allOrders.filter(o => {
+        const matchBranch = branchVal === 'ALL' || o.branch === branchVal;
+        const matchDate = !dateVal || (o.$createdAt && o.$createdAt.startsWith(dateVal));
+        return matchBranch && matchDate;
+      });
+
+      let activeCount = 0, unpaidAmt = 0, paidAmt = 0;
+      baseFiltered.forEach(o => {
+        const amt = Number(o.total_amount) || 0;
+        if (o.status === 'Pending' || o.status === 'Preparing') activeCount++;
+        if (o.status === 'Delivered') unpaidAmt += amt;
+        if (o.status === 'Paid') paidAmt += amt;
+      });
+
+      document.getElementById('statTotalOrders').innerText = baseFiltered.length;
+      document.getElementById('statActiveOrders').innerText = activeCount;
+      document.getElementById('statUnpaidAmount').innerText = 'TZS ' + unpaidAmt.toLocaleString();
+      document.getElementById('statPaidRevenue').innerText = 'TZS ' + paidAmt.toLocaleString();
+
+      filteredOrders = baseFiltered.filter(o => statusFilter === 'ALL' || o.status === statusFilter);
+
+      const grid = document.getElementById('ordersGrid');
+      if (filteredOrders.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 text-sm">Hakuna oda zinazolingana na chujio hili.</div>`;
+        return;
+      }
+
+      const badgeColors = {
+        Pending: 'bg-red-100 text-red-700',
+        Preparing: 'bg-amber-100 text-amber-800',
+        Delivered: 'bg-blue-100 text-blue-700',
+        Paid: 'bg-green-100 text-green-700'
+      };
+
+      grid.innerHTML = filteredOrders.map(o => {
+        const isPending = o.status === 'Pending';
+        const itemsList = (o.items_json || '').split(' | ').filter(Boolean);
+        const timeStr = o.$createdAt ? new Date(o.$createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col justify-between gap-3 ${isPending ? 'new-order-highlight' : ''}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="font-extrabold text-sm text-gray-900">${o.order_number || 'ORD'}</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeColors[o.status] || 'bg-gray-100 text-gray-700'}">${o.status || 'Pending'}</span>
+              </div>
+              <p class="text-xs font-bold text-[#FF5722]">${o.branch || ''} • ${o.location_type || ''} - ${o.location_number || ''}</p>
+              <p class="text-xs text-gray-500 mt-0.5">Guest: <span class="font-semibold text-gray-700">${o.customer_name || 'Guest'}</span> ${timeStr ? '• ' + timeStr : ''}</p>
+
+              <div class="mt-3 bg-gray-50 p-2.5 rounded-xl space-y-1">
+                ${itemsList.map(line => `<p class="text-xs text-gray-800">• ${line}</p>`).join('')}
+              </div>
+
+              ${o.notes && o.notes !== 'None' ? `<p class="text-xs text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg mt-2">Note: ${o.notes}</p>` : ''}
+            </div>
+
+            <div class="border-t pt-3 space-y-2">
+              <div class="flex justify-between items-center font-extrabold text-sm">
+                <span>Total:</span>
+                <span class="text-[#4CAF50]">TZS ${(Number(o.total_amount) || 0).toLocaleString()}</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" onclick="updateStatus('${o.$id}', 'Pending')" class="py-1.5 rounded-lg text-[11px] font-bold border hover:bg-red-50 ${o.status === 'Pending' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-700'}">Pending</button>
+                <button type="button" onclick="updateStatus('${o.$id}', 'Preparing')" class="py-1.5 rounded-lg text-[11px] font-bold border hover:bg-amber-50 ${o.status === 'Preparing' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-gray-700'}">Prep</button>
+                <button type="button" onclick="updateStatus('${o.$id}', 'Delivered')" class="py-1.5 rounded-lg text-[11px] font-bold border hover:bg-blue-50 ${o.status === 'Delivered' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700'}">Deliver</button>
+                <button type="button" onclick="updateStatus('${o.$id}', 'Paid')" class="py-1.5 rounded-lg text-[11px] font-bold border hover:bg-green-50 ${o.status === 'Paid' ? 'bg-[#4CAF50] text-white border-[#4CAF50]' : 'bg-white text-gray-700'}">Paid</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function updateStatus(docId, newStatus) {
+      try {
+        await databases.updateDocument(DATABASE_ID, ORDERS_COLLECTION_ID, docId, { status: newStatus });
+        await loadOrders();
+      } catch (err) {
+        console.error('Update status error:', err);
+        alert('Imeshindwa kubadili status: ' + (err.message || err));
+      }
+    }
+
+    function exportToCSV() {
+      const rows = filteredOrders.length > 0 ? filteredOrders : allOrders;
+      if (rows.length === 0) {
+        alert('Hakuna data ya oda ya kutoa kwenye CSV.');
+        return;
+      }
+      const headers = ['Order Number', 'Created At', 'Branch', 'Location Type', 'Location Number', 'Guest', 'Items', 'Total Amount (TZS)', 'Notes', 'Status'];
+      const csvLines = [
+        headers.join(','),
+        ...rows.map(o => [
+          o.order_number || '',
+          o.$createdAt || '',
+          o.branch || '',
+          o.location_type || '',
+          o.location_number || '',
+          o.customer_name || '',
+          o.items_json || '',
+          Number(o.total_amount) || 0,
+          o.notes || '',
+          o.status || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      ];
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tiffany-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
