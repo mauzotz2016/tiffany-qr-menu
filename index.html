@@ -19,14 +19,21 @@
 </head>
 <body class="text-gray-800 pb-28">
 
-  <!-- Header -->
-  <header class="bg-white shadow-sm sticky top-0 z-30 border-b border-orange-100">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div>
-        <h1 class="text-lg font-extrabold tracking-tight text-[#FF5722]">TIFFANY DIAMOND HOTELS</h1>
-        <p class="text-xs text-gray-500">Scan • Order • Enjoy</p>
+  <!-- Header with Logo -->
+  <header class="bg-white/95 backdrop-blur-sm shadow-sm sticky top-0 z-30 border-b border-orange-100">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Logo container kept bright & clean on light background -->
+        <div class="w-12 h-12 rounded-xl bg-white border border-orange-100 shadow-xs flex items-center justify-center overflow-hidden shrink-0">
+          <img id="brandLogo" src="master tiffany logo ltd.jpg" alt="Tiffany Diamond Hotels Logo" class="w-full h-full object-contain p-0.5" onerror="this.style.display='none'" />
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-[#FF5722] leading-tight">TIFFANY DIAMOND HOTELS</h1>
+          <p class="text-[11px] sm:text-xs text-gray-500 font-medium">The Top and Best in Tanzania • Scan & Order</p>
+        </div>
       </div>
-      <select id="branchSelect" onchange="updateBranchDisplay()" class="text-xs font-semibold bg-orange-50 text-[#FF5722] border border-orange-200 rounded-lg px-2.5 py-1.5 focus:outline-none">
+
+      <select id="branchSelect" onchange="updateBranchDisplay()" class="text-xs font-semibold bg-orange-50 text-[#FF5722] border border-orange-200 rounded-lg px-2.5 py-1.5 focus:outline-none shrink-0">
         <option value="indira">Indira Gandhi (DSM)</option>
         <option value="makunganya">Makunganya (DSM)</option>
         <option value="mtwara">Mtwara Branch</option>
@@ -43,15 +50,19 @@
       </button>
     </div>
 
-    <!-- Search & Category Pills -->
+    <!-- Search & Category Menu Bar -->
     <div class="max-w-3xl mx-auto px-4 pb-3 space-y-2">
       <input type="text" id="searchInput" oninput="renderMenu()" placeholder="Search dish, drink, wine, cocktail..." class="w-full px-3.5 py-2 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-[#FF5722]" />
       <div id="categoryBar" class="flex gap-2 overflow-x-auto no-scrollbar py-1"></div>
     </div>
   </header>
 
-  <!-- Menu List -->
+  <!-- Menu List (Shows All Items in Clean Cards) -->
   <main class="max-w-3xl mx-auto px-4 pt-4">
+    <div class="flex items-center justify-between mb-3 px-1">
+      <p id="menuSummary" class="text-xs font-semibold text-gray-500"></p>
+      <button onclick="resetFilters()" id="resetBtn" class="text-xs font-bold text-[#FF5722] hover:underline hidden">Show All</button>
+    </div>
     <div id="menuContainer" class="space-y-4"></div>
   </main>
 
@@ -119,8 +130,8 @@
 
   <script>
     // ================= 1. APPWRITE CONFIGURATION =================
-    const APPWRITE_ENDPOINT = 'https://cloud.appwrite.io/v1'; // Badilisha kama unatumia self-hosted
-    const APPWRITE_PROJECT_ID = 'tiffany-qr-menu';
+    const APPWRITE_ENDPOINT = 'https://cloud.appwrite.io/v1';
+    const APPWRITE_PROJECT_ID = 'YOUR_PROJECT_ID';
     const DATABASE_ID = 'menu_db';
     const ORDERS_COLLECTION_ID = 'orders';
 
@@ -298,7 +309,7 @@
     // ================= 4. STATE & URL PARAMS =================
     let currentTab = 'Food';
     let selectedCategory = 'All';
-    let cart = {}; // { itemId: quantity }
+    let cart = {};
 
     window.onload = () => {
       const params = new URLSearchParams(window.location.search);
@@ -348,14 +359,27 @@
       renderMenu();
     }
 
+    function resetFilters() {
+      selectedCategory = 'All';
+      document.getElementById('searchInput').value = '';
+      renderCategories();
+      renderMenu();
+    }
+
     function renderMenu() {
-      const query = document.getElementById('searchInput').value.toLowerCase();
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
       const filtered = MENU_DATA.filter(item => {
         const matchTab = item.type === currentTab;
         const matchCat = selectedCategory === 'All' || item.cat === selectedCategory;
-        const matchSearch = item.name.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query);
+        const matchSearch = !query || item.name.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query) || item.cat.toLowerCase().includes(query);
         return matchTab && matchCat && matchSearch;
       });
+
+      const summary = document.getElementById('menuSummary');
+      const resetBtn = document.getElementById('resetBtn');
+      const labelCat = selectedCategory === 'All' ? `All ${currentTab}` : selectedCategory;
+      summary.innerText = `${labelCat} (${filtered.length} items)`;
+      resetBtn.classList.toggle('hidden', selectedCategory === 'All' && !query);
 
       const container = document.getElementById('menuContainer');
       if (filtered.length === 0) {
@@ -467,7 +491,6 @@
         itemsSummary.push(`${qty}x ${item.name} (${(item.price * qty).toLocaleString()})`);
       }
 
-      // 1. Save to Appwrite Database
       try {
         if (APPWRITE_PROJECT_ID !== 'YOUR_PROJECT_ID') {
           await databases.createDocument(DATABASE_ID, ORDERS_COLLECTION_ID, Appwrite.ID.unique(), {
@@ -486,7 +509,6 @@
         console.error('Appwrite Error:', err);
       }
 
-      // 2. Format WhatsApp Message & Redirect
       const waText = `*NEW ORDER - TIFFANY DIAMOND HOTELS*\n` +
         `----------------------------\n` +
         `*Order ID:* ${orderNum}\n` +
